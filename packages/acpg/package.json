@@ -1,0 +1,13 @@
+{
+  "name": "@acpg/acpg",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Controller-side CLI: environment lifecycle, the ACP gateway that pins an agent to one environment, and a headless runner.",
+  "type": "module",
+  "bin": {
+    "acpg": "bin/acpg.mjs"
+  },
+  "dependencies": {
+    "@agentclientprotocol/claude-agent-acp": "0.115.0"
+  }
+}

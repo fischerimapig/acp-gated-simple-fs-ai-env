@@ -1,0 +1,20 @@
+{
+  "name": "@acpg/envd",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Environment daemon: an MCP server that runs INSIDE the isolated environment and exposes file and command tools. Contains no AI code and no credentials.",
+  "type": "module",
+  "bin": {
+    "envd": "dist/envd.mjs"
+  },
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --platform=node --target=node20 --format=esm --outfile=dist/envd.mjs --banner:js=\"import{createRequire}from'node:module';const require=createRequire(import.meta.url);\""
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}
