@@ -1,0 +1,24 @@
+{
+  "name": "acp-gated-simple-fs-ai-env",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Run an ACP agent (e.g. Claude Code) on a controller host while every file and command operation happens inside an isolated environment (VM / container) through a small MCP daemon.",
+  "type": "module",
+  "workspaces": [
+    "packages/envd",
+    "packages/acpg"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "npm run build -w packages/envd",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "npm run build && node --test test/*.test.ts",
+    "acpg": "node packages/acpg/src/cli.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.9.0"
+  }
+}

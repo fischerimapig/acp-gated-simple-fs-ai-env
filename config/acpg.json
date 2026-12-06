@@ -1,0 +1,46 @@
+{
+  "defaultProfile": "claude-code",
+  "allowClientMcpServers": [],
+  "profiles": {
+    "claude-code": {
+      "description": "Claude Code via claude-agent-acp. Built-in tools off, host settings ignored, only mcp__env__* tools.",
+      "command": [
+        "${REPO_ROOT}/node_modules/.bin/claude-agent-acp"
+      ],
+      "loginArgs": [
+        "--cli",
+        "auth",
+        "login",
+        "--claudeai"
+      ],
+      "env": {
+        "CLAUDE_CONFIG_DIR": "${ACPG_HOME}/agents/claude-code",
+        "DISABLE_AUTOUPDATER": "1"
+      },
+      "sessionMeta": {
+        "claudeCode": {
+          "options": {
+            "tools": [],
+            "settingSources": []
+          }
+        }
+      },
+      "systemPrompt": "acp",
+      "disablesLocalTools": true,
+      "forbiddenModes": [
+        "bypassPermissions"
+      ],
+      "mcpServerName": "env"
+    },
+    "generic-acp": {
+      "description": "Template for any other ACP agent. It keeps its own tools; replace them with the env MCP tools in the agent itself before use.",
+      "command": [
+        "your-acp-agent",
+        "--acp"
+      ],
+      "systemPrompt": "acp",
+      "disablesLocalTools": false,
+      "mcpServerName": "env"
+    }
+  }
+}
