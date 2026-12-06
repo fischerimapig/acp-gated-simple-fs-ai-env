@@ -10,7 +10,8 @@
       "loginArgs": [
         "--cli",
         "auth",
-        "login"
+        "login",
+        "--claudeai"
       ],
       "env": {
         "CLAUDE_CONFIG_DIR": "${ACPG_HOME}/agents/claude-code",

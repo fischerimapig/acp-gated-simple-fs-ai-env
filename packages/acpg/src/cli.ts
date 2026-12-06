@@ -3,6 +3,7 @@ import { parseArgs } from "node:util";
 import { ACPG_HOME, expand, getProfile, loadConfig, paths } from "./config.ts";
 import { drivers, getDriver } from "./drivers.ts";
 import { runGateway } from "./gateway.ts";
+import { collectHistory, formatCsv, formatTable } from "./history.ts";
 import { listEnvs, loadEnv, newEnvId, removeEnv, saveEnv, validateEnvId } from "./registry.ts";
 import { runPrompt } from "./run.ts";
 import { mcpTap } from "./tap.ts";
@@ -26,6 +27,9 @@ Agents
       One-shot headless run. --ephemeral creates the environment and destroys it afterwards.
   acpg login [--profile NAME]      Sign the profile's agent in (stored in the profile's config dir)
   acpg profiles                    List agent profiles
+
+Usage history (from the gateway's audit logs)
+  acpg history [--env ID] [--since 2026-12-01] [--until 2027-01-01] [--format table|csv|json]
 
 Internals
   acpg mcp-tap --log FILE [--env ID] [--run ID] -- COMMAND...
@@ -54,6 +58,16 @@ async function main(cmd: string | undefined, argv: string[]): Promise<number> {
       for (const [k, v] of Object.entries(profile.env ?? {})) env[k] = expand(v);
       const child = spawn(argvFull[0], argvFull.slice(1), { stdio: "inherit", env });
       return await new Promise((resolve) => child.on("close", (c) => resolve(c ?? 1)));
+    }
+    case "history": {
+      const { values } = parseArgs({ args: argv, options: { env: { type: "string" }, since: { type: "string" }, until: { type: "string" }, format: { type: "string" } } });
+      const turns = await collectHistory({ env: values.env, since: values.since, until: values.until });
+      const format = values.format ?? "table";
+      if (format === "json") console.log(JSON.stringify(turns, null, 2));
+      else if (format === "csv") console.log(formatCsv(turns));
+      else if (format === "table") console.log(formatTable(turns));
+      else throw new Error(`unknown --format ${format} (table | csv | json)`);
+      return 0;
     }
     case "profiles": {
       const cfg = loadConfig();

@@ -119,6 +119,21 @@ test("profiles that keep local tools are refused unless explicitly allowed", () 
   assert.match(r.stderr, /does not disable the agent's own local tools/);
 });
 
+test("acpg history reports each prompt turn with tools, tokens and cost", () => {
+  const turns = JSON.parse(acpg("history", "--env", envId, "--format", "json"));
+  const t = turns.find((x: { prompt: string }) => x.prompt === "hello");
+  assert.ok(t, JSON.stringify(turns));
+  assert.equal(t.stopReason, "end_turn");
+  assert.deepEqual(t.tools, ["env: exec"]);
+  assert.equal(t.usage.totalTokens, 12);
+  assert.equal(t.costUsd, 0.25);
+  assert.equal(t.model, "mock-model");
+  assert.equal(t.user, os.userInfo().username);
+  assert.match(t.response, /clientCapabilities/);
+  assert.match(acpg("history", "--format", "csv").split("\n")[0], /^ts,endedAt,env,run/);
+  assert.match(acpg("history", "--env", envId), /1 turns, 12 tokens, 0.2500 USD/);
+});
+
 test("env list / destroy", () => {
   assert.match(acpg("env", "list"), new RegExp(`${envId}\\s+local\\s+present`));
   assert.match(acpg("env", "destroy", envId, "--purge"), /destroyed/);

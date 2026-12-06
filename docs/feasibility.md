@@ -42,6 +42,8 @@
 | acpg の ACP 監査ログ | `$ACPG_HOME/audit/<env>/<run>.acp.jsonl` | ゲートウェイを通った全メッセージ＋書き換え内容 |
 | acpg の MCP 監査ログ | `$ACPG_HOME/audit/<env>/<run>.mcp.jsonl` | 環境に対する全ツール呼び出しの引数と結果 |
 | Claude Code OpenTelemetry | 社内コレクタ | `OTEL_LOG_USER_PROMPTS` 等で本文も送れる。managed settings で固定可。API キー/Bedrock/Vertex でも有効 |
+| **`acpg history`** | 上記 ACP 監査ログから集計 | プロンプト単位：日時・環境・OS ユーザー・モデル・トークン・費用・ツール・本文。CSV/JSON 出力 |
+| Team / Enterprise の analytics 画面 | claude.ai | 利用状況の集計。ACP / Agent SDK 経由の利用の扱いは未確認 |
 | **Enterprise Compliance API** | Anthropic サーバー側 | 改ざん不能な正式記録。Claude Enterprise アカウントでサインインした Claude Code が対象（Console API キー・Bedrock・Vertex 経由は対象外）。**Agent SDK / ACP 経由のセッションが対象かは公式に未記載** |
 | Bedrock / Vertex の呼び出しログ | CloudWatch・S3 / BigQuery | 既定オフ。アカウント・リージョン単位で有効化 |
 
@@ -61,7 +63,13 @@ B 案（VM 内でエージェントを動かす）だと会話 JSONL と認証�
 - Help Center（support.claude.com 15036540, 17154008）：2026-06-15 時点で「Agent SDK・`claude -p`・サードパーティアプリの利用は引き続きサブスクの上限から消費」、2026-10-07 に Max/Ultra/Team へ月次 API クレジット付与（API キー利用時のみ）。
 - Consumer Terms：アカウント共有禁止、API キー以外での自動アクセスは明示的に許可された場合のみ、学習へのデータ利用はオプトアウト制。
 
-**判断**
+**判断（本件は Claude Team プラン）**
+
+- Team は Commercial Terms の対象で、Commercial Terms 下の Claude Code に送ったコード・プロンプトは学習に使われない（code.claude.com/docs/en/data-usage）。
+- 利用者本人が Team の席で `acpg login`（claude.ai ログイン）する形を基本とする。ACP アダプタ経由の扱いがグレーな点は下記のとおりなので、気になる場合は Anthropic に確認するか、Team に紐付けた Console の API キーを使う（Max/Ultra/Team には 2026-10-07 から月次 API クレジットが付く：Team は Standard 席 $20・Premium 席 $100）。
+- Team では Compliance API・Admin API（Claude Code Analytics API）は使えない。使用履歴は本リポジトリの監査ログ（`acpg history`）を一次記録とし、必要に応じて OpenTelemetry と Team の analytics 画面を補助に使う。
+
+**一般的な整理**
 
 - 本構成は「改変していない Claude Code を、利用者本人が `acpg login` でサインインして使う」形だが、間に第三者製アダプタ（claude-agent-acp ＝ Agent SDK 利用）が入る。Anthropic はこれを Agent SDK 利用として課金上は扱っており、明確に禁止もしていないが、**ACP / claude-agent-acp を名指しで許可した文書は見つからなかった**（グレー）。
 - **会社として使用履歴の提出義務があるなら、個人向け Pro/Max は不適**（Consumer Terms、管理・監査機能なし、1 人に紐付く）。

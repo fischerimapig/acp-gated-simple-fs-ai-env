@@ -17,6 +17,7 @@
 
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
+import os from "node:os";
 import path from "node:path";
 import type { Readable, Writable } from "node:stream";
 import { type Config, expand, paths, type Profile } from "./config.ts";
@@ -93,7 +94,7 @@ export async function runGateway(opts: GatewayOptions): Promise<number> {
   const audit = new AuditLog(path.join(auditDir, `${runId}.acp.jsonl`), { env: env.id, run: runId, profile: opts.profileName, layer: "acp" }, [
     target.kind === "http" ? target.token : "",
   ]);
-  audit.write({ event: "start", driver: env.driver, root: env.root, anchor, agent: profile.command, mcpTap: tap?.log ?? null });
+  audit.write({ event: "start", user: os.userInfo().username, host: os.hostname(), driver: env.driver, root: env.root, anchor, agent: profile.command, mcpTap: tap?.log ?? null });
 
   const argv = profile.command.map(expand);
   const agentEnv: NodeJS.ProcessEnv = { ...process.env };

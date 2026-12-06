@@ -5,6 +5,7 @@ import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js"
 
 const seen = { env: { ACPG_ENV_ID: process.env.ACPG_ENV_ID, MOCK_PROFILE_ENV: process.env.MOCK_PROFILE_ENV } };
 let nextId = 1000;
+let costSoFar = 0;
 const waiting = new Map();
 const send = (m) => process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", ...m })}\n`);
 const ask = (method, params) =>
@@ -62,8 +63,10 @@ async function handle(msg) {
         ],
       });
       seen.permission = perm.result;
+      send({ method: "session/update", params: { sessionId: "s1", update: { sessionUpdate: "tool_call", toolCallId: "t1", title: "env: exec", status: "pending" } } });
+      send({ method: "session/update", params: { sessionId: "s1", update: { sessionUpdate: "usage_update", used: 10, size: 100, cost: { amount: (costSoFar += 0.25), currency: "USD" }, _meta: { "_claude/model": "mock-model" } } } });
       send({ method: "session/update", params: { sessionId: "s1", update: { sessionUpdate: "agent_message_chunk", content: { type: "text", text: JSON.stringify(seen) } } } });
-      send({ id: msg.id, result: { stopReason: "end_turn" } });
+      send({ id: msg.id, result: { stopReason: "end_turn", usage: { inputTokens: 5, outputTokens: 7, totalTokens: 12 } } });
       return;
     }
     default:

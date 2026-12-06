@@ -98,6 +98,7 @@ node packages/acpg/src/cli.ts run --driver docker --ephemeral "Python で素数�
 | `acpg run --env ID "PROMPT"` | ヘッドレス実行。権限確認は自動許可（`--deny` で自動拒否）。`-v` で詳細 |
 | `acpg login [--profile NAME]` | プロファイルのエージェントにサインイン |
 | `acpg profiles` | プロファイル一覧 |
+| `acpg history [--env ID] [--since] [--until] [--format table\|csv\|json]` | 使用履歴（プロンプト単位） |
 
 ### ドライバ
 
@@ -148,16 +149,41 @@ wait
 - `config/claude-code/managed-settings.example.json`：管理用ホストの `/etc/claude-code/managed-settings.json` に置くひな形（組み込みツール禁止、フック無効、bypass 禁止、OpenTelemetry 送信先の固定）。**ホスト上のすべての Claude Code 利用に効く**ので、専用の管理用ホストで使うこと。
 - `images/envd/Dockerfile`：環境に入れるツール（`--build-arg PACKAGES=...`）
 
-## 記録されるもの
+## 使用履歴を見る
+
+ゲートウェイの監査ログ（追記のみ・acpg は削除しない）から、プロンプト 1 回ごとの履歴を出す。
+
+```bash
+node packages/acpg/src/cli.ts history
+```
+
+```
+time (UTC)           env    user   stop      tokens  usd     tools  prompt
+2026-12-06 14:37:14  demo   alice  end_turn  15442   0.0528  2      テストを実行して、失敗していれば直して
+```
+
+```bash
+node packages/acpg/src/cli.ts history --since 2026-12-01 --until 2027-01-01 --format csv > usage-2026-12.csv
+```
+
+`--env ID` で絞り込み、`--format json` で応答本文・使ったツール名まで含めて出力。列は 日時・環境・実行した OS ユーザー・終了理由・モデル・トークン（入力/出力/キャッシュ）・費用（エージェント報告値）・ツール・プロンプト・応答。
+
+### 記録されるもの
 
 | ファイル | 内容 |
 |---|---|
-| `$ACPG_HOME/audit/<env>/<run>.acp.jsonl` | クライアント ⇄ エージェントの全 ACP メッセージ、ゲートウェイによる書き換え・拒否 |
+| `$ACPG_HOME/audit/<env>/<run>.acp.jsonl` | クライアント ⇄ エージェントの全 ACP メッセージ、ゲートウェイによる書き換え・拒否。`acpg history` の元データ |
 | `$ACPG_HOME/audit/<env>/<run>.mcp.jsonl` | エージェント ⇄ envd の全 MCP メッセージ（ツールの引数と結果そのもの） |
-| `$ACPG_HOME/agents/claude-code/projects/<anchor>/*.jsonl` | Claude Code 自身の会話履歴（環境 ID ごとに分かれる） |
+| `$ACPG_HOME/agents/claude-code/projects/<anchor>/*.jsonl` | Claude Code 自身の会話履歴（環境 ID ごとに分かれる。既定 30 日で自動削除） |
 | 環境内 `ENVD_AUDIT_FILE`（任意） | envd 側から見たツール呼び出し |
 
-正式な提出用には、これらに加えて OpenTelemetry（managed settings で固定）または Enterprise の Compliance API を併用すること（[docs/feasibility.md](docs/feasibility.md#3-会話履歴使用履歴)）。
+監査ログはホストのファイルなので、提出が必要なら `$ACPG_HOME/audit` を定期的に社内ストレージへ転送する運用にする。中央で集めたい場合は OpenTelemetry（`managed-settings.example.json`）も併用できる。
+
+### Claude Team プランで使う場合
+
+- `acpg login` は claude.ai アカウント（Team の席）でサインインする（`--claudeai`）。認証情報はホストの `$ACPG_HOME/agents/claude-code` だけに保存される。
+- 個人アカウントでのサインインを防ぐなら、管理用ホストの managed settings に `"forceLoginOrgUUID": "<Team の組織 UUID>"` を追加する（Claude Code のドキュメント上、Agent SDK 経由のログインにも適用される）。
+- Team の管理画面（claude.ai の Claude Code analytics）にも利用状況が出るが、ACP / Agent SDK 経由の利用がどこまで集計されるかは未確認。社内提出用の一次記録は `acpg history` を使う。
 
 ## セキュリティ上の前提と限界
 
